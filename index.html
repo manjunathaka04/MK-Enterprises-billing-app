@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#12345a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MK Billing">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>MK Enterprises Billing</title>
+<style>
+:root{--navy:#12345a;--blue:#1769aa;--bg:#f3f6fa;--line:#dfe6ee;--text:#172536;--muted:#66788a;--green:#16834a;--red:#c0392b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,"Noto Sans Kannada",sans-serif;color:var(--text)}
+header{background:linear-gradient(120deg,#102b4c,#1769aa);color:white;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:22px}header small{opacity:.85}.wrap{max-width:1400px;margin:auto;padding:18px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+button,.btn{border:0;border-radius:8px;padding:10px 14px;background:var(--blue);color:white;cursor:pointer;font-weight:600}
+button.secondary{background:#e8eef5;color:#20364d}button.danger{background:#b9382c}button.green{background:var(--green)}
+nav button{background:white;color:#29435d;border:1px solid var(--line)}nav button.active{background:var(--navy);color:white}
+.panel{display:none}.panel.active{display:block}
+.card{background:white;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 2px 8px #183b5a0a}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.stat{font-size:25px;font-weight:700;margin-top:8px}.muted{color:var(--muted);font-size:13px}
+h2{font-size:20px;margin:0 0 14px}h3{font-size:16px;margin:0 0 12px}
+label{display:block;font-size:13px;font-weight:700;color:#42566a;margin:9px 0 5px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cbd6e1;border-radius:7px;background:white;font:inherit;min-width:0}
+textarea{min-height:72px;resize:vertical}.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row>*{flex:1}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{padding:10px;border-bottom:1px solid #e8edf2;text-align:left;font-size:13px}th{background:#f5f8fb;color:#40566d}td.num,th.num{text-align:right}
+.actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{padding:7px 9px;font-size:12px}
+.notice{padding:12px;border-radius:8px;background:#fff8e6;color:#76551a;font-size:13px;line-height:1.5}
+.success{background:#eaf7ef;color:#17633a}.empty{text-align:center;color:#77889a;padding:25px}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.billhead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.billline{display:grid;grid-template-columns:2fr .7fr .9fr .7fr .8fr auto;gap:8px;align-items:end;margin:8px 0}
+.totalbox{margin-left:auto;max-width:360px}.totalrow{display:flex;justify-content:space-between;padding:5px 0}
+footer{text-align:center;color:#8290a0;font-size:12px;padding:18px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.billline{grid-template-columns:1fr 1fr}.billline .wide{grid-column:span 2}}
+@media(max-width:480px){.wrap{padding:10px}.grid{grid-template-columns:1fr 1fr}.stat{font-size:20px}header{padding:14px}.billline{grid-template-columns:1fr 1fr}}
+@media print{
+ body{background:white}.no-print,header,nav,footer{display:none!important}.wrap{padding:0;max-width:none}.panel{display:none!important}#printArea{display:block!important}.print-invoice{color:#000;font-size:12px}.print-invoice h2{text-align:center;margin:0 0 5px}.print-invoice .co{text-align:center;line-height:1.4}.print-invoice table{min-width:0}.print-invoice th,.print-invoice td{border:1px solid #777;padding:5px;font-size:11px}.print-invoice .totals{width:280px;margin-left:auto}.print-invoice .foot{margin-top:25px;display:flex;justify-content:space-between}
+}
+nav{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}nav button{white-space:nowrap;flex:0 0 auto}@media(max-width:600px){header h1{font-size:19px}.wrap{padding:9px}nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}nav button{font-size:12px;padding:9px 11px}}</style>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+</head>
+<body>
+<header>
+ <div><h1>MK Enterprises</h1><small>Billing & Business Management</small></div>
+ <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button id="installAppBtn" class="secondary" style="display:none;color:#12345a">Install App</button><div id="headerDate"></div></div>
+</header>
+<div class="wrap">
+<nav class="no-print">
+<button class="active" data-tab="dashboard">Dashboard</button><button data-tab="billing">Sales Bill</button><button data-tab="purchase">Purchase Bill</button><button data-tab="products">Products / Stock</button><button data-tab="customers">Customer Phone Book</button><button data-tab="suppliers">Suppliers</button><button data-tab="sales">Sales Register</button><button data-tab="reports">Reports</button><button data-tab="settings">Settings & Backup</button>
+</nav>
+<section id="dashboard" class="panel active">
+ <div class="grid">
+  <div class="card"><div class="muted">Today's Sales</div><div class="stat" id="todaySales">₹0.00</div></div>
+  <div class="card"><div class="muted">Total Invoices</div><div class="stat" id="invoiceCount">0</div></div>
+  <div class="card"><div class="muted">Products</div><div class="stat" id="productCount">0</div></div>
+  <div class="card"><div class="muted">Low Stock Items</div><div class="stat" id="lowStock">0</div></div>
+ </div>
+ <div class="two">
+  <div class="card"><h3>Quick Actions</h3><div class="actions"><button onclick="showTab('billing')">＋ Create New Bill</button><button class="secondary" onclick="showTab('products')">＋ Add Product</button><button class="secondary" onclick="showTab('customers')">＋ Add Customer</button></div></div>
+  <div class="card"><h3>Business Snapshot</h3><div class="totalrow"><span>All-time sales</span><b id="allSales">₹0.00</b></div><div class="totalrow"><span>Estimated gross profit</span><b id="allProfit">₹0.00</b></div></div>
+ </div>
+ <div class="card"><h3>Recent Invoices</h3><div class="tablewrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th class="num">Total</th><th>Action</th></tr></thead><tbody id="recentInvoices"></tbody></table></div></div>
+</section>
+
+<section id="billing" class="panel">
+ <div class="card no-print">
+ <h2>Create Invoice</h2>
+ <div class="row">
+  <div><label>Invoice Number</label><input id="invoiceNo" readonly></div>
+  <div><label>Date</label><input id="invoiceDate" type="date"></div>
+  <div><label>Invoice Type</label><select id="invoiceType"><option value="GST">GST Invoice</option><option value="Non-GST">Non-GST Bill</option></select></div>
+ </div>
+ <div class="row">
+  <div><label>Customer</label><select id="billCustomer"><option value="">Walk-in Customer</option></select></div>
+  <div><label>Place of Supply / State</label><input id="placeSupply" placeholder="e.g. Karnataka"></div>
+  <div><label>Payment Mode</label><select id="paymentMode"><option>Cash</option><option>UPI</option><option>Card</option><option>Bank Transfer</option><option>Credit</option></select></div>
+ </div>
+ <hr><h3>Items</h3>
+ <div class="row"><div><label>Scan / Enter Product Barcode</label><input id="barcodeLookup" placeholder="Scan barcode here" onkeydown="if(event.key==='Enter'){event.preventDefault();lookupBarcode()}"></div><div style="flex:0 0 auto"><button class="secondary" onclick="lookupBarcode()">Find Product</button></div><div style="flex:0 0 auto"><button class="secondary" onclick="startBarcodeScan()">Use Camera Scanner</button></div></div>
+ <div class="row">
+  <div style="flex:2"><label>Product</label><select id="itemProduct"><option value="">Select product</option></select></div>
+  <div><label>Qty</label><input id="itemQty" type="number" min=".01" step=".01" value="1"></div>
+  <div><label>Rate (₹)</label><input id="itemRate" type="number" min="0" step=".01" placeholder="0.00"></div>
+  <div><label>GST %</label><input id="itemGst" type="number" min="0" max="100" step=".01" value="18"></div>
+  <div><button onclick="addBillItem()">Add Item</button></div>
+ </div>
+ <div class="tablewrap"><table><thead><tr><th>Product</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">GST%</th><th class="num">Taxable</th><th class="num">Total</th><th></th></tr></thead><tbody id="billItems"></tbody></table></div>
+ <div class="row" style="margin-top:12px">
+  <div><label>Discount (₹)</label><input id="billDiscount" type="number" min="0" value="0" oninput="renderBillItems()"></div>
+  <div><label>Notes</label><input id="billNotes" placeholder="Thank you for your business"></div>
+ </div>
+ <div class="totalbox" id="billTotals"></div>
+ <div class="actions" style="justify-content:flex-end;margin-top:16px"><button class="secondary" onclick="resetBill()">Clear</button><button class="green" onclick="saveInvoice()">Save Invoice & Print</button></div>
+ </div>
+ <div id="printArea"></div>
+</section>
+
+
+<section id="purchase" class="panel">
+ <div class="card no-print">
+ <h2>Purchase Bill / Purchase Entry</h2>
+ <div class="notice">Enter supplier invoice details exactly as shown on the supplier's original tax invoice. Keep the original invoice for ITC verification.</div>
+ <div class="row">
+  <div><label>Purchase Entry No.</label><input id="purchaseNo" readonly></div>
+  <div><label>Purchase Date</label><input id="purchaseDate" type="date"></div>
+  <div><label>Supplier</label><select id="purchaseSupplier"><option value="">Select supplier</option></select></div>
+ </div>
+ <div class="row">
+  <div><label>Supplier Invoice Number *</label><input id="supplierInvoiceNo" placeholder="Supplier's bill number"></div>
+  <div><label>Place of Supply / State</label><input id="purchasePlace" placeholder="e.g. Karnataka"></div>
+  <div><label>Purchase Type</label><select id="purchaseType"><option value="GST">GST Purchase</option><option value="Non-GST">Non-GST Purchase</option></select></div>
+ </div>
+ <hr><h3>Purchase Items</h3>
+ <div class="row">
+  <div style="flex:2"><label>Product</label><select id="purchaseProduct"><option value="">Select product</option></select></div>
+  <div><label>Qty</label><input id="purchaseQty" type="number" min=".01" step=".01" value="1"></div>
+  <div><label>Purchase Rate ₹ (before GST)</label><input id="purchaseRate" type="number" min="0" step=".01"></div>
+  <div><label>GST %</label><input id="purchaseGst" type="number" min="0" max="100" step=".01" value="18"></div>
+  <div><button onclick="addPurchaseItem()">Add Item</button></div>
+ </div>
+ <div class="tablewrap"><table><thead><tr><th>Product</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">GST%</th><th class="num">Taxable</th><th class="num">Total</th><th></th></tr></thead><tbody id="purchaseItems"></tbody></table></div>
+ <div class="row" style="margin-top:12px"><div><label>Other Charges ₹</label><input id="purchaseCharges" type="number" min="0" value="0" oninput="renderPurchaseItems()"></div><div><label>Notes</label><input id="purchaseNotes" placeholder="Purchase notes"></div></div>
+ <div class="totalbox" id="purchaseTotals"></div>
+ <div class="actions" style="justify-content:flex-end;margin-top:16px"><button class="secondary" onclick="resetPurchase()">Clear</button><button class="green" onclick="savePurchase()">Save Purchase</button></div>
+ </div>
+ <div class="card"><h3>Purchase Register</h3><div class="tablewrap"><table><thead><tr><th>Entry No.</th><th>Date</th><th>Supplier</th><th>Supplier Invoice</th><th class="num">Taxable</th><th class="num">GST</th><th class="num">Total</th><th>Action</th></tr></thead><tbody id="purchaseRows"></tbody></table></div></div>
+</section>
+
+<section id="suppliers" class="panel">
+ <div class="card"><h2>Supplier Management</h2>
+ <div class="row"><div><label>Supplier / Firm Name *</label><input id="vName"></div><div><label>Mobile Number</label><input id="vMobile" inputmode="tel"></div><div><label>GSTIN</label><input id="vGstin" maxlength="15"></div></div>
+ <div class="row"><div><label>Address</label><input id="vAddress"></div><div><label>State</label><input id="vState" value="Karnataka"></div><div><button onclick="addSupplier()">Save Supplier</button></div></div>
+ </div>
+ <div class="card"><div class="tablewrap"><table><thead><tr><th>Supplier</th><th>Mobile</th><th>GSTIN</th><th>Address</th><th>Action</th></tr></thead><tbody id="supplierRows"></tbody></table></div></div>
+</section>
+<section id="products" class="panel">
+ <div class="card">
+ <h2>Products & Stock</h2>
+ <div class="row">
+  <div><label>Product Name *</label><input id="pName" placeholder="Product name"></div>
+  <div><label>HSN Code</label><input id="pHsn" placeholder="HSN"></div><div><label>Barcode / SKU</label><input id="pBarcode" placeholder="Scan or enter barcode"></div>
+  <div><label>GST %</label><input id="pGst" type="number" value="18" min="0" max="100"></div>
+  <div><label>Sale Price ₹ *</label><input id="pPrice" type="number" min="0" step=".01"></div>
+ </div>
+ <div class="row">
+  <div><label>Purchase Cost ₹</label><input id="pCost" type="number" min="0" step=".01"></div>
+  <div><label>Opening / Current Stock</label><input id="pStock" type="number" min="0" step=".01" value="0"></div>
+  <div><label>Low Stock Alert At</label><input id="pAlert" type="number" min="0" value="2"></div>
+  <div><button onclick="addProduct()">Save Product</button></div>
+ </div>
+ </div>
+ <div class="card"><div class="tablewrap"><table><thead><tr><th>Product</th><th>Barcode</th><th>HSN</th><th>GST</th><th class="num">Cost</th><th class="num">Sale Price</th><th class="num">Stock</th><th>Action</th></tr></thead><tbody id="productRows"></tbody></table></div></div>
+</section>
+
+<section id="customers" class="panel">
+ <div class="card"><h2>Customer Management</h2>
+ <div class="row"><div><label>Name *</label><input id="cName"></div><div><label>Mobile</label><input id="cMobile" inputmode="tel"></div><div><label>GSTIN</label><input id="cGstin" maxlength="15"></div></div>
+ <div class="row"><div><label>Address</label><input id="cAddress"></div><div><label>State</label><input id="cState" value="Karnataka"></div><div><button onclick="addCustomer()">Save Customer</button></div></div>
+ </div>
+ <div class="card"><div class="tablewrap"><table><thead><tr><th>Name</th><th>Mobile</th><th>GSTIN</th><th>Address</th><th>Action</th></tr></thead><tbody id="customerRows"></tbody></table></div></div>
+</section>
+
+<section id="sales" class="panel">
+ <div class="card"><h2>Find Old Bill</h2>
+<div class="row"><div><label>Search by Invoice Number or Customer Phone</label><input id="billSearch" placeholder="Invoice number or customer mobile" oninput="renderBillSearch()"></div><div><button class="secondary" onclick="document.getElementById('billSearch').value='';renderBillSearch()">Clear</button></div></div>
+<div class="tablewrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Phone</th><th class="num">Total</th><th>Action</th></tr></thead><tbody id="billSearchRows"><tr><td colspan="6" class="empty">Enter invoice number or customer phone</td></tr></tbody></table></div></div>
+<div class="card"><h2>Sales Register</h2><div class="row"><div><label>From</label><input type="date" id="salesFrom"></div><div><label>To</label><input type="date" id="salesTo"></div><div><button onclick="renderSales()">Filter</button></div><div><button class="secondary" onclick="clearSalesFilter()">Clear Filter</button></div></div><div class="tablewrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Type</th><th>Payment</th><th class="num">Total</th><th>Action</th></tr></thead><tbody id="salesRows"></tbody></table></div></div>
+</section>
+
+<section id="reports" class="panel">
+ <div class="card"><h2>Reports</h2><div class="row"><div><label>From Date</label><input type="date" id="reportFrom"></div><div><label>To Date</label><input type="date" id="reportTo"></div><div><button onclick="renderReports()">Generate Report</button></div></div></div>
+ <div class="grid">
+  <div class="card"><div class="muted">Sales Total</div><div class="stat" id="rSales">₹0</div></div>
+  <div class="card"><div class="muted">Taxable Value</div><div class="stat" id="rTaxable">₹0</div></div>
+  <div class="card"><div class="muted">GST Collected</div><div class="stat" id="rGst">₹0</div></div>
+  <div class="card"><div class="muted">Estimated Gross Profit</div><div class="stat" id="rProfit">₹0</div></div>
+ </div>
+ <div class="card"><h3>GST Summary</h3><div id="gstSummary"></div><p class="muted">This is a basic sales summary, not a GST return filing or reconciliation statement.</p></div>
+</section>
+
+<section id="settings" class="panel">
+ <div class="card"><h2>Business Settings</h2>
+ <div class="notice">Enter your exact legal business details before issuing invoices. Verify GSTIN, invoice series, HSN/SAC and tax rates with your accountant.</div>
+ <div class="row"><div><label>Business Name</label><input id="sName" value="MK Enterprises"></div><div><label>GSTIN</label><input id="sGstin" maxlength="15" placeholder="15-character GSTIN"></div></div>
+ <div class="row"><div><label>Phone</label><input id="sPhone"></div><div><label>Email</label><input id="sEmail"></div><div><label>State</label><input id="sState" value="Karnataka"></div></div>
+ <label>Business Address</label><textarea id="sAddress" placeholder="Full shop address"></textarea>
+ <label>Invoice Terms & Conditions (will print on every invoice)</label><textarea id="sTerms" rows="4" placeholder="Enter your terms and conditions"></textarea>
+ <div class="muted">You can edit these terms any time. Check that they suit your products, warranty and return policy.</div>
+ <div class="row"><div><label>Invoice Prefix</label><input id="sPrefix" value="MK"></div><div><label>Next Invoice Number</label><input id="sNext" type="number" min="1" value="1"></div><div><label>Default GST Rate %</label><input id="sDefaultGst" type="number" value="18"></div></div>
+ <button onclick="saveSettings()">Save Settings</button>
+ </div>
+ <div class="card"><h2>Cloud Sync & Admin Login Setup</h2>
+<div class="notice">Cloud sync needs a Firebase project created in your Google account. Never share your Google password or service-account private key. The values below are public web-app configuration only. Authentication, Firestore and security rules still need setup.</div>
+<div class="row"><div><label>Firebase API Key</label><input id="fbApiKey" placeholder="Firebase web API key"></div><div><label>Auth Domain</label><input id="fbAuthDomain" placeholder="your-project.firebaseapp.com"></div></div>
+<div class="row"><div><label>Project ID</label><input id="fbProjectId" placeholder="your-project-id"></div><div><label>App ID</label><input id="fbAppId" placeholder="Firebase app ID"></div></div>
+<button onclick="saveFirebaseConfig()">Save Firebase Configuration</button><p class="muted" id="cloudStatus">Cloud sync is not connected. Data remains on this browser.</p></div>
+<div class="card"><h2>Data Backup & Restore</h2><p class="muted">Backup regularly. Data is stored locally in this browser on this device.</p><div class="actions"><button onclick="exportData()">Download Backup (JSON)</button><label class="btn secondary" style="display:inline-block">Restore Backup<input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(event)"></label><button class="danger" onclick="clearAllData()">Delete All Local Data</button></div></div>
+ <div class="notice">Important: This first version stores data in the current browser only. It does not automatically sync between phone and computer, and it is not a certified accounting/GST filing system. For multi-device use, online database, user login and secure cloud backup are needed.</div>
+</section>
+</div>
+<footer>MK Enterprises Billing Software · Local browser version 1.0</footer>
+<script>
+const KEY='mk_enterprises_billing_v1';
+const today=()=>new Date().toISOString().slice(0,10);
+const money=n=>'₹'+(Number(n)||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let db={products:[],customers:[],suppliers:[],purchases:[],invoices:[],settings:{name:'MK Enterprises',gstin:'',phone:'',email:'',state:'Karnataka',address:'',terms:'1. Please check the goods at the time of delivery.\n2. Warranty, if applicable, is as per the manufacturer\'s terms.\n3. Please retain this invoice for warranty and service claims.',prefix:'MK',next:1,defaultGst:18}};
+let cart=[];
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&typeof d==='object')db={...db,...d,suppliers:d.suppliers||[],purchases:d.purchases||[],settings:{...db.settings,...(d.settings||{})}}}catch(e){console.warn(e)}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(db));}
+function showTab(id){document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));if(id==='dashboard')renderDashboard();if(id==='products')renderProducts();if(id==='customers')renderCustomers();if(id==='sales')renderSales();if(id==='reports')renderReports();if(id==='billing')prepareBill();if(id==='purchase')preparePurchase();if(id==='suppliers')renderSuppliers();}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+function init(){load();document.getElementById('headerDate').textContent=new Date().toLocaleDateString('en-IN',{dateStyle:'medium'});fillSettings();prepareBill();renderAll();}
+function renderAll(){renderDashboard();renderProducts();renderCustomers();renderSuppliers();renderPurchaseRegister();renderSales();renderReports();fillSelects();}
+function fillSettings(){const s=db.settings;for(const [id,k] of Object.entries({sName:'name',sGstin:'gstin',sPhone:'phone',sEmail:'email',sState:'state',sAddress:'address',sTerms:'terms',sPrefix:'prefix',sNext:'next',sDefaultGst:'defaultGst'})){const e=document.getElementById(id);if(e)e.value=s[k]??''}
+ const f=s.firebase||{};
+ for(const [id,k] of Object.entries({fbApiKey:'apiKey',fbAuthDomain:'authDomain',fbProjectId:'projectId',fbAppId:'appId'})){const e=document.getElementById(id);if(e)e.value=f[k]||''}
+ const st=document.getElementById('cloudStatus');if(st)st.textContent='Firebase project: '+(f.projectId||'not configured')+'. Cloud sync is not active yet.'
+}
+function saveFirebaseConfig(){
+ db.settings.firebase={apiKey:document.getElementById('fbApiKey').value.trim(),authDomain:document.getElementById('fbAuthDomain').value.trim(),projectId:document.getElementById('fbProjectId').value.trim(),appId:document.getElementById('fbAppId').value.trim()};
+ persist();
+ document.getElementById('cloudStatus').textContent='Firebase settings saved locally. Cloud sync and login are not active until Firebase Authentication, Firestore, security rules and app integration are completed.';
+ alert('Firebase settings saved. Cloud sync is not active yet.');
+}
+function saveSettings(){const s=db.settings;s.name=document.getElementById('sName').value.trim()||'MK Enterprises';s.gstin=document.getElementById('sGstin').value.trim().toUpperCase();s.phone=document.getElementById('sPhone').value.trim();s.email=document.getElementById('sEmail').value.trim();s.state=document.getElementById('sState').value.trim();s.address=document.getElementById('sAddress').value.trim();s.terms=document.getElementById('sTerms').value.trim();s.prefix=document.getElementById('sPrefix').value.trim()||'MK';s.next=Math.max(1,Number(document.getElementById('sNext').value)||1);s.defaultGst=Number(document.getElementById('sDefaultGst').value)||0;persist();alert('Settings saved');prepareBill()}
+
+function addSupplier(){const name=document.getElementById('vName').value.trim();if(!name){alert('Enter supplier name');return}db.suppliers.push({id:uid(),name,mobile:document.getElementById('vMobile').value.trim(),gstin:document.getElementById('vGstin').value.trim().toUpperCase(),address:document.getElementById('vAddress').value.trim(),state:document.getElementById('vState').value.trim()});['vName','vMobile','vGstin','vAddress'].forEach(id=>document.getElementById(id).value='');persist();renderSuppliers();fillSelects()}
+function renderSuppliers(){const el=document.getElementById('supplierRows');if(!el)return;el.innerHTML=db.suppliers.length?db.suppliers.map(v=>`<tr><td>${esc(v.name)}</td><td>${esc(v.mobile||'-')}</td><td>${esc(v.gstin||'-')}</td><td>${esc(v.address||'-')}</td><td><button class="danger" onclick="deleteSupplier('${v.id}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">No suppliers added</td></tr>'}
+function deleteSupplier(id){if(db.purchases.some(x=>x.supplier&&x.supplier.id===id)){alert('This supplier has purchase records. Keep the supplier record for audit history.');return}if(!confirm('Delete supplier?'))return;db.suppliers=db.suppliers.filter(x=>x.id!==id);persist();renderSuppliers();fillSelects()}
+let purchaseCart=[];
+function preparePurchase(){const e=document.getElementById('purchaseNo');if(e)e.value=(db.settings.prefix||'MK')+'/PUR/'+new Date().getFullYear()+'/'+String(db.purchases.length+1).padStart(4,'0');document.getElementById('purchaseDate').value=document.getElementById('purchaseDate').value||today();document.getElementById('purchasePlace').value=db.settings.state||'Karnataka';document.getElementById('purchaseGst').value=db.settings.defaultGst;fillSelects();renderPurchaseItems();renderPurchaseRegister()}
+function addPurchaseItem(){const id=document.getElementById('purchaseProduct').value,p=db.products.find(x=>x.id===id);if(!p){alert('Select a product');return}const qty=Number(document.getElementById('purchaseQty').value),rate=Number(document.getElementById('purchaseRate').value),gst=Number(document.getElementById('purchaseGst').value);if(qty<=0||rate<0||gst<0||gst>100){alert('Check quantity, rate and GST');return}purchaseCart.push({productId:p.id,name:p.name,hsn:p.hsn,qty,rate,gst});renderPurchaseItems()}
+document.getElementById('purchaseProduct').addEventListener('change',e=>{const p=db.products.find(x=>x.id===e.target.value);if(p){document.getElementById('purchaseRate').value=p.cost||0;document.getElementById('purchaseGst').value=p.gst}});
+function calcPurchase(){const type=document.getElementById('purchaseType').value;let taxable=0,tax=0;const lines=purchaseCart.map(x=>{const base=x.qty*x.rate,t=type==='GST'?base*x.gst/100:0;taxable+=base;tax+=t;return {...x,base,tax:t,total:base+t}});const charges=Math.max(0,Number(document.getElementById('purchaseCharges').value)||0);return {lines,taxable,tax,charges,total:taxable+tax+charges}}
+function renderPurchaseItems(){if(!document.getElementById('purchaseItems'))return;const c=calcPurchase();document.getElementById('purchaseItems').innerHTML=c.lines.length?c.lines.map((x,i)=>`<tr><td>${esc(x.name)}</td><td class="num">${x.qty}</td><td class="num">${money(x.rate)}</td><td class="num">${x.gst}%</td><td class="num">${money(x.base)}</td><td class="num">${money(x.total)}</td><td><button class="danger" onclick="purchaseCart.splice(${i},1);renderPurchaseItems()">×</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">Add purchase items</td></tr>';const intra=(document.getElementById('purchasePlace').value||'').trim().toLowerCase()===(db.settings.state||'Karnataka').toLowerCase();const taxes=document.getElementById('purchaseType').value==='GST'?(intra?`<div class="totalrow"><span>Input CGST</span><b>${money(c.tax/2)}</b></div><div class="totalrow"><span>Input SGST</span><b>${money(c.tax/2)}</b></div>`:`<div class="totalrow"><span>Input IGST</span><b>${money(c.tax)}</b></div>`):'';document.getElementById('purchaseTotals').innerHTML=`<div class="totalrow"><span>Taxable Value</span><b>${money(c.taxable)}</b></div>${taxes}<div class="totalrow"><span>Other Charges</span><b>${money(c.charges)}</b></div><hr><div class="totalrow" style="font-size:18px"><b>Purchase Total</b><b>${money(c.total)}</b></div>`}
+function resetPurchase(){if(purchaseCart.length&&!confirm('Clear this purchase entry?'))return;purchaseCart=[];document.getElementById('supplierInvoiceNo').value='';document.getElementById('purchaseCharges').value=0;document.getElementById('purchaseNotes').value='';renderPurchaseItems()}
+function savePurchase(){if(!purchaseCart.length){alert('Add at least one purchase item');return}const supplierId=document.getElementById('purchaseSupplier').value,supplier=db.suppliers.find(x=>x.id===supplierId);if(!supplier){alert('Select a supplier first');return}const supplierInvoiceNo=document.getElementById('supplierInvoiceNo').value.trim();if(!supplierInvoiceNo){alert('Enter supplier invoice number');return}const c=calcPurchase();const inv={id:uid(),no:document.getElementById('purchaseNo').value,date:document.getElementById('purchaseDate').value||today(),supplier:{...supplier},supplierInvoiceNo,placeSupply:document.getElementById('purchasePlace').value,type:document.getElementById('purchaseType').value,lines:c.lines,taxable:c.taxable,tax:c.tax,charges:c.charges,total:c.total,notes:document.getElementById('purchaseNotes').value};db.purchases.push(inv);for(const line of c.lines){const p=db.products.find(x=>x.id===line.productId);if(p){p.stock+=line.qty;p.cost=line.rate}}persist();purchaseCart=[];document.getElementById('supplierInvoiceNo').value='';document.getElementById('purchaseCharges').value=0;document.getElementById('purchaseNotes').value='';renderAll();preparePurchase();alert('Purchase saved. Stock updated. Keep original supplier invoice for GST records.')}
+function renderPurchaseRegister(){const el=document.getElementById('purchaseRows');if(!el)return;el.innerHTML=db.purchases.slice().reverse().map(i=>`<tr><td>${esc(i.no)}</td><td>${esc(i.date)}</td><td>${esc(i.supplier.name)}</td><td>${esc(i.supplierInvoiceNo)}</td><td class="num">${money(i.taxable)}</td><td class="num">${money(i.tax)}</td><td class="num">${money(i.total)}</td><td><button class="danger" onclick="deletePurchase('${i.id}')">Delete</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">No purchase entries</td></tr>'}
+function deletePurchase(id){if(!confirm('Delete this purchase record? Stock will NOT be reversed automatically.'))return;db.purchases=db.purchases.filter(x=>x.id!==id);persist();renderPurchaseRegister();renderReports()}
+document.getElementById('purchaseType').addEventListener('change',renderPurchaseItems);document.getElementById('purchasePlace').addEventListener('input',renderPurchaseItems);
+
+function lookupBarcode(){
+ const code=document.getElementById('barcodeLookup').value.trim();
+ if(!code){alert('Scan or enter a barcode');return}
+ const p=db.products.find(x=>x.barcode===code);
+ if(!p){alert('No product found for this barcode. Add it in Product / Stock first.');return}
+ document.getElementById('itemProduct').value=p.id;
+ document.getElementById('itemRate').value=p.price;
+ document.getElementById('itemGst').value=p.gst;
+ document.getElementById('itemQty').focus();
+}
+async function startBarcodeScan(){
+ if(!('BarcodeDetector' in window)){alert('Camera scanning is not supported in this browser. Use a USB/Bluetooth barcode scanner or type the barcode.');return}
+ try{
+  const detector=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','upc_e','qr_code']});
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+  const video=document.createElement('video');video.setAttribute('playsinline','');
+  video.style.cssText='position:fixed;inset:10%;width:80%;height:60%;object-fit:contain;background:#111;z-index:9999';
+  document.body.appendChild(video);video.srcObject=stream;await video.play();
+  const stop=()=>{stream.getTracks().forEach(t=>t.stop());video.remove()};
+  const scan=async()=>{if(!video.isConnected)return;try{const found=await detector.detect(video);if(found.length){document.getElementById('barcodeLookup').value=found[0].rawValue;stop();lookupBarcode();return}}catch(e){}requestAnimationFrame(scan)};
+  scan();video.addEventListener('click',stop);
+  alert('Point the camera at the barcode. Tap the video to close.');
+ }catch(e){alert('Camera permission denied or camera unavailable. Use a barcode scanner or type the code.')}
+}
+function printBarcode(id){
+ const p=db.products.find(x=>x.id===id);if(!p)return;
+ if(!p.barcode){alert('Add a barcode / SKU to this product first.');return}
+ const w=window.open('','_blank','width=420,height=300');if(!w){alert('Allow pop-ups to print barcode labels');return}
+ w.document.write('<html><head><title>Barcode</title><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\\/script><style>body{font-family:Arial;text-align:center;padding:20px}.label{width:280px;margin:20px auto;border:1px dashed #aaa;padding:12px}svg{max-width:100%}</style></head><body><div class="label"><b>'+esc(p.name)+'</b><svg id="barcode"></svg><div>'+esc(p.barcode)+'</div></div><script>JsBarcode("#barcode",'+JSON.stringify(p.barcode)+',{format:"CODE128",displayValue:false,height:55,margin:4});window.onload=()=>setTimeout(()=>window.print(),300);<\\/script></body></html>');
+ w.document.close();
+}
+function renderBillSearch(){
+ const q=(document.getElementById('billSearch')?.value||'').trim().toLowerCase();
+ const el=document.getElementById('billSearchRows');if(!el)return;
+ if(!q){el.innerHTML='<tr><td colspan="6" class="empty">Enter invoice number or customer phone</td></tr>';return}
+ const digits=q.replace(/\\D/g,'');
+ const hits=db.invoices.filter(i=>(i.no||'').toLowerCase().includes(q)||(digits && (i.customer?.mobile||'').replace(/\\D/g,'').includes(digits))).slice().reverse().slice(0,50);
+ el.innerHTML=hits.map(i=>`<tr><td>${esc(i.no)}</td><td>${esc(i.date)}</td><td>${esc(i.customer.name)}</td><td>${esc(i.customer.mobile||'-')}</td><td class="num">${money(i.total)}</td><td><button class="secondary" onclick="reprint('${i.id}')">Open / Print</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">No matching bills found</td></tr>';
+}
+
+function addProduct(){const name=document.getElementById('pName').value.trim();const barcode=document.getElementById('pBarcode').value.trim();const price=Number(document.getElementById('pPrice').value);if(!name||price<0||document.getElementById('pPrice').value===''){alert('Enter product name and sale price');return}if(barcode&&db.products.some(x=>x.barcode===barcode)){alert('Barcode already assigned to another product');return}db.products.push({id:uid(),name,barcode,hsn:document.getElementById('pHsn').value.trim(),gst:Number(document.getElementById('pGst').value)||0,price,cost:Number(document.getElementById('pCost').value)||0,stock:Number(document.getElementById('pStock').value)||0,alert:Number(document.getElementById('pAlert').value)||0});['pName','pHsn','pBarcode','pPrice','pCost'].forEach(id=>document.getElementById(id).value='');persist();renderProducts();fillSelects()}
+function renderProducts(){const el=document.getElementById('productRows');if(!db.products.length){el.innerHTML='<tr><td colspan="8" class="empty">No products added yet</td></tr>';return}el.innerHTML=db.products.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.barcode||'-')}</td><td>${esc(p.hsn||'-')}</td><td>${p.gst}%</td><td class="num">${money(p.cost)}</td><td class="num">${money(p.price)}</td><td class="num">${p.stock}</td><td><div class="actions"><button class="secondary" onclick="printBarcode('${p.id}')">Barcode</button><button class="secondary" onclick="adjustStock('${p.id}')">Stock +/-</button><button class="danger" onclick="deleteProduct('${p.id}')">Delete</button></div></td></tr>`).join('')}
+function adjustStock(id){const p=db.products.find(x=>x.id===id);const n=prompt('Enter stock adjustment (+ to add, - to reduce)', '0');if(n===null)return;const v=Number(n);if(!Number.isFinite(v)||p.stock+v<0){alert('Invalid adjustment');return}p.stock+=v;persist();renderProducts();fillSelects()}
+function deleteProduct(id){if(!confirm('Delete this product? Existing invoices remain unchanged.'))return;db.products=db.products.filter(p=>p.id!==id);persist();renderProducts();fillSelects()}
+function addCustomer(){const name=document.getElementById('cName').value.trim();if(!name){alert('Enter customer name');return}db.customers.push({id:uid(),name,mobile:document.getElementById('cMobile').value.trim(),gstin:document.getElementById('cGstin').value.trim().toUpperCase(),address:document.getElementById('cAddress').value.trim(),state:document.getElementById('cState').value.trim()});['cName','cMobile','cGstin','cAddress'].forEach(id=>document.getElementById(id).value='');persist();renderCustomers();fillSelects()}
+function renderCustomers(){const el=document.getElementById('customerRows');el.innerHTML=db.customers.length?db.customers.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.mobile||'-')}</td><td>${esc(c.gstin||'-')}</td><td>${esc(c.address||'-')}</td><td><button class="danger" onclick="deleteCustomer('${c.id}')">Delete</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">No customers added</td></tr>'}
+function deleteCustomer(id){if(!confirm('Delete customer?'))return;db.customers=db.customers.filter(c=>c.id!==id);persist();renderCustomers();fillSelects()}
+function fillSelects(){const vs=document.getElementById('purchaseSupplier');if(vs){const oldv=vs.value;vs.innerHTML='<option value="">Select supplier</option>'+db.suppliers.map(v=>`<option value="${v.id}">${esc(v.name)}${v.gstin?' · '+esc(v.gstin):''}</option>`).join('');vs.value=oldv}const pp=document.getElementById('purchaseProduct');if(pp){const oldp=pp.value;pp.innerHTML='<option value="">Select product</option>'+db.products.map(p=>`<option value="${p.id}">${esc(p.name)} (Stock: ${p.stock})</option>`).join('');pp.value=oldp}const cs=document.getElementById('billCustomer');if(cs){const old=cs.value;cs.innerHTML='<option value="">Walk-in Customer</option>'+db.customers.map(c=>`<option value="${c.id}">${esc(c.name)}${c.mobile?' · '+esc(c.mobile):''}</option>`).join('');cs.value=old}const ps=document.getElementById('itemProduct');if(ps){const old=ps.value;ps.innerHTML='<option value="">Select product</option>'+db.products.map(p=>`<option value="${p.id}">${esc(p.name)} (Stock: ${p.stock})</option>`).join('');ps.value=old}}
+function prepareBill(){document.getElementById('invoiceNo').value=nextInvoiceNo();if(!document.getElementById('invoiceDate').value)document.getElementById('invoiceDate').value=today();document.getElementById('placeSupply').value=db.settings.state||'Karnataka';document.getElementById('itemGst').value=db.settings.defaultGst;fillSelects();renderBillItems()}
+function nextInvoiceNo(){return (db.settings.prefix||'MK')+'/'+new Date().getFullYear()+'/'+String(db.settings.next||1).padStart(4,'0')}
+document.getElementById('itemProduct').addEventListener('change',e=>{const p=db.products.find(x=>x.id===e.target.value);if(p){document.getElementById('itemRate').value=p.price;document.getElementById('itemGst').value=p.gst}});
+function addBillItem(){const id=document.getElementById('itemProduct').value,p=db.products.find(x=>x.id===id);if(!p){alert('Select a product');return}const qty=Number(document.getElementById('itemQty').value),rate=Number(document.getElementById('itemRate').value),gst=Number(document.getElementById('itemGst').value);if(qty<=0||rate<0||gst<0||gst>100){alert('Check quantity, rate and GST');return}if(qty>p.stock){if(!confirm(`Available stock is ${p.stock}. Add anyway?`))return}cart.push({productId:p.id,name:p.name,hsn:p.hsn,qty,rate,gst,cost:p.cost});renderBillItems()}
+function calcCart(){const type=document.getElementById('invoiceType').value;let taxable=0,tax=0;const lines=cart.map(x=>{const base=x.qty*x.rate;const t=type==='GST'?base*x.gst/100:0;taxable+=base;tax+=t;return {...x,base,tax:t,total:base+t}});const discount=Math.max(0,Number(document.getElementById('billDiscount').value)||0);const gross=taxable+tax;const disc=Math.min(discount,gross);return {lines,taxable,tax,discount:disc,total:Math.max(0,gross-disc),profit:Math.max(0,taxable-disc)-cart.reduce((a,x)=>a+x.qty*x.cost,0)}}
+function renderBillItems(){const c=calcCart();document.getElementById('billItems').innerHTML=c.lines.length?c.lines.map((x,i)=>`<tr><td>${esc(x.name)}</td><td class="num">${x.qty}</td><td class="num">${money(x.rate)}</td><td class="num">${x.gst}%</td><td class="num">${money(x.base)}</td><td class="num">${money(x.total)}</td><td><button class="danger" onclick="removeBillItem(${i})">×</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">Add products to this invoice</td></tr>';const intra=(document.getElementById('placeSupply').value.trim().toLowerCase()===(db.settings.state||'Karnataka').toLowerCase());let taxRows='';if(document.getElementById('invoiceType').value==='GST'){taxRows=intra?`<div class="totalrow"><span>CGST</span><b>${money(c.tax/2)}</b></div><div class="totalrow"><span>SGST</span><b>${money(c.tax/2)}</b></div>`:`<div class="totalrow"><span>IGST</span><b>${money(c.tax)}</b></div>`}document.getElementById('billTotals').innerHTML=`<div class="totalrow"><span>Taxable Value</span><b>${money(c.taxable)}</b></div>${taxRows}<div class="totalrow"><span>Discount</span><b>${money(c.discount)}</b></div><hr><div class="totalrow" style="font-size:18px"><b>Grand Total</b><b>${money(c.total)}</b></div>`}
+function removeBillItem(i){cart.splice(i,1);renderBillItems()}
+document.getElementById('invoiceType').addEventListener('change',renderBillItems);document.getElementById('placeSupply').addEventListener('input',renderBillItems);
+function resetBill(){if(cart.length&&!confirm('Clear current bill?'))return;cart=[];document.getElementById('billDiscount').value=0;document.getElementById('billNotes').value='';document.getElementById('billCustomer').value='';document.getElementById('paymentMode').value='Cash';prepareBill()}
+function saveInvoice(){if(!cart.length){alert('Add at least one item');return}const no=nextInvoiceNo();if(db.invoices.some(i=>i.no===no)){alert('Invoice number already exists. Check Settings.');return}const c=calcCart();const cust=db.customers.find(x=>x.id===document.getElementById('billCustomer').value);const inv={id:uid(),no,date:document.getElementById('invoiceDate').value||today(),type:document.getElementById('invoiceType').value,customer:cust?{...cust}:{name:'Walk-in Customer',mobile:'',gstin:'',address:'',state:document.getElementById('placeSupply').value},placeSupply:document.getElementById('placeSupply').value,payment:document.getElementById('paymentMode').value,notes:document.getElementById('billNotes').value,lines:c.lines,taxable:c.taxable,tax:c.tax,discount:c.discount,total:c.total,profit:c.profit};db.invoices.push(inv);for(const line of cart){const p=db.products.find(x=>x.id===line.productId);if(p)p.stock=Math.max(0,p.stock-line.qty)}db.settings.next=(Number(db.settings.next)||1)+1;persist();renderAll();printInvoice(inv);cart=[];document.getElementById('billDiscount').value=0;document.getElementById('billNotes').value='';prepareBill()}
+function printInvoice(inv){const s=db.settings;const intra=(inv.placeSupply||'').trim().toLowerCase()===(s.state||'Karnataka').trim().toLowerCase();const taxRows=inv.type==='GST'?(intra?`<tr><td colspan="5" class="num">CGST</td><td class="num">${money(inv.tax/2)}</td></tr><tr><td colspan="5" class="num">SGST</td><td class="num">${money(inv.tax/2)}</td></tr>`:`<tr><td colspan="5" class="num">IGST</td><td class="num">${money(inv.tax)}</td></tr>`):'';const rows=inv.lines.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.name)}</td><td>${esc(x.hsn||'-')}</td><td class="num">${x.qty}</td><td class="num">${money(x.rate)}</td><td class="num">${x.gst}%</td><td class="num">${money(x.base)}</td></tr>`).join('');const terms=(s.terms||'').trim().split(/\r?\n/).filter(Boolean).map(x=>`<div>${esc(x)}</div>`).join('');document.getElementById('printArea').innerHTML=`<div class="print-invoice"><div class="co"><h2>${esc(s.name)}</h2>${esc(s.address||'Business address not entered')}<br>${s.phone?'Phone: '+esc(s.phone):''} ${s.email?' | '+esc(s.email):''}<br>${s.gstin?'GSTIN: '+esc(s.gstin):'<b>GSTIN not entered</b>'}</div><hr><h2>${inv.type==='GST'?'TAX INVOICE':'BILL OF SUPPLY / CASH BILL'}</h2><div style="display:flex;justify-content:space-between;gap:12px"><div><b>Bill To:</b><br>${esc(inv.customer.name)}<br>${esc(inv.customer.address||'')}<br>${inv.customer.mobile?'Mobile: '+esc(inv.customer.mobile):''}<br>${inv.customer.gstin?'GSTIN: '+esc(inv.customer.gstin):''}</div><div><b>Invoice:</b> ${esc(inv.no)}<br><b>Date:</b> ${esc(inv.date)}<br><b>Place of Supply:</b> ${esc(inv.placeSupply||'-')}<br><b>Payment:</b> ${esc(inv.payment)}</div></div><br><table><thead><tr><th>#</th><th>Item Description</th><th>HSN</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">GST</th><th class="num">Taxable Value</th></tr></thead><tbody>${rows}<tr><td colspan="6" class="num">Taxable Value</td><td class="num">${money(inv.taxable)}</td></tr>${taxRows}<tr><td colspan="6" class="num">Discount</td><td class="num">${money(inv.discount)}</td></tr><tr><td colspan="6" class="num"><b>Grand Total</b></td><td class="num"><b>${money(inv.total)}</b></td></tr></tbody></table><p><b>Amount in words:</b> ${esc(numberWords(Math.round(inv.total)))} Rupees Only</p><p>${esc(inv.notes||'Thank you for your business!')}</p>${terms?`<div style="margin-top:14px;font-size:10px;line-height:1.4"><b>Terms &amp; Conditions</b>${terms}</div>`:''}<div class="foot"><span>Customer Signature</span><span>For ${esc(s.name)}<br><br>Authorised Signatory</span></div></div>`;setTimeout(()=>window.print(),150)}
+function numberWords(n){if(n===0)return'Zero';const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],b=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];function under(x){if(x<20)return a[x];if(x<100)return b[Math.floor(x/10)]+(x%10?' '+a[x%10]:'');return a[Math.floor(x/100)]+' Hundred'+(x%100?' '+under(x%100):'')}let out='';if(n>=10000000){out+=under(Math.floor(n/10000000))+' Crore ';n%=10000000}if(n>=100000){out+=under(Math.floor(n/100000))+' Lakh ';n%=100000}if(n>=1000){out+=under(Math.floor(n/1000))+' Thousand ';n%=1000}if(n)out+=under(n);return out.trim()}
+function renderDashboard(){const t=today(),todayInv=db.invoices.filter(i=>i.date===t);document.getElementById('todaySales').textContent=money(todayInv.reduce((a,i)=>a+i.total,0));document.getElementById('invoiceCount').textContent=db.invoices.length;document.getElementById('productCount').textContent=db.products.length;document.getElementById('lowStock').textContent=db.products.filter(p=>p.stock<=p.alert).length;document.getElementById('allSales').textContent=money(db.invoices.reduce((a,i)=>a+i.total,0));document.getElementById('allProfit').textContent=money(db.invoices.reduce((a,i)=>a+i.profit,0));document.getElementById('recentInvoices').innerHTML=db.invoices.slice(-5).reverse().map(i=>`<tr><td>${esc(i.no)}</td><td>${esc(i.date)}</td><td>${esc(i.customer.name)}</td><td class="num">${money(i.total)}</td><td><button class="secondary" onclick="reprint('${i.id}')">Print</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">No invoices yet</td></tr>'}
+function renderSales(){renderBillSearch();const from=document.getElementById('salesFrom').value,to=document.getElementById('salesTo').value;const list=db.invoices.filter(i=>(!from||i.date>=from)&&(!to||i.date<=to)).slice().reverse();document.getElementById('salesRows').innerHTML=list.map(i=>`<tr><td>${esc(i.no)}</td><td>${esc(i.date)}</td><td>${esc(i.customer.name)}</td><td>${i.type}</td><td>${esc(i.payment)}</td><td class="num">${money(i.total)}</td><td><div class="actions"><button class="secondary" onclick="reprint('${i.id}')">Print</button><button class="danger" onclick="deleteInvoice('${i.id}')">Delete</button></div></td></tr>`).join('')||'<tr><td colspan="7" class="empty">No sales for selected dates</td></tr>'}
+function clearSalesFilter(){document.getElementById('salesFrom').value='';document.getElementById('salesTo').value='';renderSales()}
+function reprint(id){const i=db.invoices.find(x=>x.id===id);if(i)printInvoice(i)}
+function deleteInvoice(id){if(!confirm('Delete this invoice? This will not automatically restore stock.'))return;db.invoices=db.invoices.filter(i=>i.id!==id);persist();renderAll()}
+function renderReports(){const from=document.getElementById('reportFrom').value,to=document.getElementById('reportTo').value;const list=db.invoices.filter(i=>(!from||i.date>=from)&&(!to||i.date<=to));const sum=k=>list.reduce((a,i)=>a+(Number(i[k])||0),0);document.getElementById('rSales').textContent=money(sum('total'));document.getElementById('rTaxable').textContent=money(sum('taxable'));document.getElementById('rGst').textContent=money(sum('tax'));document.getElementById('rProfit').textContent=money(sum('profit'));const gst=list.filter(i=>i.type==='GST');const pur=db.purchases.filter(i=>(!from||i.date>=from)&&(!to||i.date<=to)&&i.type==='GST');const output=gst.reduce((a,i)=>a+i.tax,0),input=pur.reduce((a,i)=>a+i.tax,0);document.getElementById('gstSummary').innerHTML=`<h3>Outward Supplies (Sales)</h3><div class="totalrow"><span>GST sales invoices</span><b>${gst.length}</b></div><div class="totalrow"><span>Taxable value</span><b>${money(gst.reduce((a,i)=>a+i.taxable,0))}</b></div><div class="totalrow"><span>Output GST (indicative)</span><b>${money(output)}</b></div><hr><h3>Inward Supplies (Purchases)</h3><div class="totalrow"><span>GST purchase entries</span><b>${pur.length}</b></div><div class="totalrow"><span>Purchase taxable value</span><b>${money(pur.reduce((a,i)=>a+i.taxable,0))}</b></div><div class="totalrow"><span>Input GST recorded (not verified ITC)</span><b>${money(input)}</b></div><hr><div class="totalrow"><b>Output GST less recorded input GST</b><b>${money(output-input)}</b></div><p class="muted">This is only a bookkeeping estimate. Do not treat recorded purchase GST as eligible ITC until matched with GSTR-2B and checked for eligibility.</p><div class="actions"><button class="secondary" onclick="exportRegisterCSV('sales')">Export Sales CSV</button><button class="secondary" onclick="exportRegisterCSV('purchases')">Export Purchase CSV</button></div>`}
+
+function exportRegisterCSV(kind){const rows=kind==='sales'?db.invoices:db.purchases;const head=kind==='sales'?['Invoice No','Date','Customer','Customer Mobile','Customer GSTIN','Type','Taxable','GST','Discount','Total','Payment']:['Entry No','Date','Supplier','Supplier Mobile','Supplier GSTIN','Supplier Invoice No','Type','Taxable','Input GST Recorded','Other Charges','Total'];const data=rows.map(x=>kind==='sales'?[x.no,x.date,x.customer.name,x.customer.mobile||'',x.customer.gstin||'',x.type,x.taxable,x.tax,x.discount,x.total,x.payment]:[x.no,x.date,x.supplier.name,x.supplier.mobile||'',x.supplier.gstin||'',x.supplierInvoiceNo,x.type,x.taxable,x.tax,x.charges,x.total]);const csv=[head,...data].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');const blob=new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='MK-'+kind+'-'+today()+'.csv';a.click();URL.revokeObjectURL(a.href)}
+function exportData(){const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='MK-Enterprises-Backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.products)||!Array.isArray(d.invoices)||!Array.isArray(d.customers)||!d.settings)throw Error();if(!confirm('Restore backup? Current data will be replaced.'))return;db=d;persist();fillSettings();renderAll();alert('Backup restored')}catch(err){alert('Invalid backup file')}e.target.value=''};r.readAsText(f)}
+function clearAllData(){if(!confirm('Permanently delete all products, customers and invoices from this browser? Download a backup first.'))return;if(!confirm('Final confirmation: delete all local data?'))return;localStorage.removeItem(KEY);db={products:[],customers:[],invoices:[],settings:{name:'MK Enterprises',gstin:'',phone:'',email:'',state:'Karnataka',address:'',prefix:'MK',next:1,defaultGst:18}};cart=[];fillSettings();renderAll();prepareBill()}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+init();
+</script>
+
+<script>
+let deferredInstallPrompt = null;
+const installAppBtn = document.getElementById('installAppBtn');
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  if (installAppBtn) installAppBtn.style.display = 'inline-block';
+});
+if (installAppBtn) {
+  installAppBtn.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) {
+      alert('Chrome menu ತೆರೆಯಿರಿ → Install app ಅಥವಾ Add to Home screen ಆಯ್ಕೆಮಾಡಿ.');
+      return;
+    }
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    installAppBtn.style.display = 'none';
+  });
+}
+window.addEventListener('appinstalled', () => {
+  if (installAppBtn) installAppBtn.style.display = 'none';
+});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('Offline setup unavailable:', err));
+  });
+}
+</script>
+
+</body>
+</html>
