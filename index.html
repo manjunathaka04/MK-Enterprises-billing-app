@@ -34,7 +34,27 @@ textarea{min-height:72px;resize:vertical}.row{display:flex;gap:10px;align-items:
 hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .billhead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.billline{display:grid;grid-template-columns:2fr .7fr .9fr .7fr .8fr auto;gap:8px;align-items:end;margin:8px 0}
 .totalbox{margin-left:auto;max-width:360px}.totalrow{display:flex;justify-content:space-between;padding:5px 0}
-footer{text-align:center;color:#8290a0;font-size:12px;padding:18px}
+.print-invoice .foot {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: flex-end !important;
+  width: 100% !important;
+  margin-top: 70px !important;
+  padding: 0 15px !important;
+  gap: 30px !important;
+  page-break-inside: avoid !important;
+}
+
+.print-invoice .foot span {
+  display: block !important;
+  width: 45% !important;
+  text-align: center !important;
+  line-height: 1.8 !important;
+}
+
+.print-invoice .foot span:first-child {
+  text-align: left !important;
+}
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.billline{grid-template-columns:1fr 1fr}.billline .wide{grid-column:span 2}}
 @media(max-width:480px){.wrap{padding:10px}.grid{grid-template-columns:1fr 1fr}.stat{font-size:20px}header{padding:14px}.billline{grid-template-columns:1fr 1fr}}  
   nav{overflow-x:auto... @media print {
